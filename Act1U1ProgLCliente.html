@@ -1,0 +1,278 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion de Calificaciones</title>
+    <style>
+        body {
+            font-family: "Segoe U", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, black, #8204E2);
+            min-height: 100vh;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+        }
+
+        form {
+            margin: 20px auto;
+            text-align: center;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 400px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+        }
+
+        input[type="text"], input[type="number"] {
+            padding: 10px;
+            margin: 5px;
+            width: 60%;
+            border: 2px solid black;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+            input[type="text"]:focus, input[type="number"]:focus {
+                border-color: #8204E2;
+                outline: none;
+            }
+
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+            background: #8204E2;
+            color: white;
+            border: none;
+            font-weight: bold;
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+
+        #btnA:hover {
+            background: #63E204;
+            color: black;
+        }
+
+        button:hover {
+            background: red;
+            color: black;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+        }
+
+        th, td {
+            border: 1px solid gray;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: #8204E2;
+            color: white;
+        }
+
+        .aprobado {
+            background-color: #d4edda;
+            color: #155724;
+            font-weight: bold;
+        }
+
+        .reprobado {
+            background-color: #f8d7da;
+            color: #721c24;
+            font-weight: bold;
+        }
+
+        #mensaje {
+            margin-top: 15px;
+            font-weight: bold;
+            text-align: center;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            display: inline-block;
+            min-width: 250px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 600px) {
+            table, th, td {
+                font-size: 14px;
+            }
+
+            input[type="text"] {
+                width: 80%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Gestion de Calificaciones</h1>
+
+    <form onsubmit="agregarAlumno(); return false;">
+        <input type="text" id="nombre" placeholder="Nombre del alumno" pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$" required>
+        <button id="btnA" type="submit">Agregar</button>
+    </form>
+
+    <table id="tablaAlumnos">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Calificacion</th>
+                <th>Estado</th>
+                <th>Eliminar Alumno</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div style="text-align: center;">
+        <p id="mensaje">No hay alumnos registrados.</p>
+    </div>
+
+    <script>
+        var alumnos = [];
+
+        function agregarAlumno() {
+            var inputNombre = document.getElementById("nombre");
+            var nombre = inputNombre.value.trim();
+
+            inputNombre.setCustomValidity("");
+
+            if (nombre === "") {
+                inputNombre.setCustomValidity("El nombre no puede estar vacio");
+                inputNombre.reportValidity();
+                return;
+            }
+
+
+            var regex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
+            if (!regex.test(nombre)) {
+                inputNombre.setCustomValidity("El nombre solo puede contener letras y espacios");
+                inputNombre.reportValidity();
+                return;
+            }
+
+            for (var i = 0; i < alumnos.length; i++) {
+                if (alumnos[i].nombre.toLowerCase() === nombre.toLowerCase()) {
+                    inputNombre.setCustomValidity("Ese nombre ya existe");
+                    inputNombre.reportValidity();
+                    return;
+                }
+            }
+            alumnos.push({ nombre: nombre, calificacion: null });
+            inputNombre.value = "";
+            mostrarAlumnos();
+        }
+
+        function mostrarAlumnos() {
+            var cuerpo = document.getElementById("tablaAlumnos").getElementsByTagName("tbody")[0];
+            cuerpo.innerHTML = "";
+            for (var i = 0; i < alumnos.length; i++) {
+                var fila = "<tr id='fila" + i + "'>";
+                fila += "<td ondblclick='editarNombre(" + i + ")'>" + alumnos[i].nombre + "</td>";
+                fila += "<td><input type='number' min='0' max='100' value='" + (alumnos[i].calificacion !== null ? alumnos[i].calificacion : "")
+                    + "' onchange='cambiarCalificacion(" + i + ", this.value)'></td>";
+                var estatus = "";
+                if (alumnos[i].calificacion !== null) {
+                    estatus = alumnos[i].calificacion >= 70 ? "Aprobado" : "Reprobado";
+                }
+                fila += "<td>" + estatus + "</td>";
+                fila += "<td><button  onclick='eliminarAlumno(" + i + ")'>Eliminar</button></td>";
+                fila += "</tr>";
+                cuerpo.innerHTML += fila;
+                actualizarFila(i);
+            }
+            calcularPromedio();
+        }
+
+        function editarNombre(indice) {
+            var nuevoNombre = prompt("Editar nombre:", alumnos[indice].nombre);
+            if (nuevoNombre === null) return;
+            nuevoNombre = nuevoNombre.trim();
+            if (nuevoNombre === "") {
+                alert("El nombre no puede estar vacio");
+                return;
+            }
+            for (var i = 0; i < alumnos.length; i++) {
+                if (i !== indice && alumnos[i].nombre.toLowerCase() === nuevoNombre.toLowerCase() ||
+                    !/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(nuevoNombre)) {
+                    alert("Ese nombre ya existe o contiene caracteres invalidos");
+                    return;
+                }
+            }
+            alumnos[indice].nombre = nuevoNombre;
+            mostrarAlumnos();
+        }
+
+        function cambiarCalificacion(indice, valor) {
+            if (valor === "") {
+                alumnos[indice].calificacion = null;
+            } else {
+                var num = parseInt(valor);
+                if (isNaN(num) || num < 0 || num > 100) {
+                    alert("La calificacion debe estar entre 0 y 100");
+                    return;
+                }
+                alumnos[indice].calificacion = num;
+            }
+            mostrarAlumnos();
+        }
+
+        function eliminarAlumno(indice) {
+            if (confirm("¿Seguro que deseas eliminar a " + alumnos[indice].nombre + "?")) {
+                alumnos.splice(indice, 1);
+                mostrarAlumnos();
+            }
+        }
+
+        function actualizarFila(indice) {
+            var fila = document.getElementById("fila" + indice);
+            if (!fila) return;
+            if (alumnos[indice].calificacion !== null) {
+                if (alumnos[indice].calificacion >= 70) {
+                    fila.className = "aprobado";
+                } else {
+                    fila.className = "reprobado";
+                }
+            } else {
+                fila.className = "";
+            }
+        }
+
+        function calcularPromedio() {
+            var mensaje = document.getElementById("mensaje");
+            if (alumnos.length === 0) {
+                mensaje.innerHTML = "No hay alumnos registrados.";
+                return;
+            }
+            for (var i = 0; i < alumnos.length; i++) {
+                if (alumnos[i].calificacion === null) {
+                    mensaje.innerHTML = "Debe calificar a todos los alumnos.";
+                    return;
+                }
+            }
+            var suma = 0;
+            for (var i = 0; i < alumnos.length; i++) {
+                suma += alumnos[i].calificacion;
+            }
+            var promedio = (suma / alumnos.length).toFixed(2);
+            mensaje.innerHTML = "El promedio del grupo es: " + promedio;
+        }
+    </script>
+</body>
+</html>
